@@ -60,4 +60,34 @@
 - September 19th
   - Finished visual text feedback
 - September 20th
-  - Designed PCB and order them through JLCPCB
+  - Designed initial PCB design and order them through JLCPCB
+- October 4th
+  - Began design on JPEG -> bitmap -> JPEG pipeline
+  - Was able to transform a JPEG image to a bitmap and modify its pixel values
+- October 11th
+  - Finish JPEG -> bitmap -> JPEG pipeline, but 2 JPEG conversions is very taxing on image quality
+  - Began experimenting with PNG->bitmap->PNG pipeline, as PNG conversions are lossless
+- October 16th
+  - Initial PNG -> bitmap -> PNG pipeline proved difficult to even get working
+  - Began tinkering with bitmap -> PNG pipeline
+    - Had to reduce image resolution from 1280 \* 720 to 640 \* 480
+- October 20th
+  - Bitmap -> PNG pipeline proved successful
+    - Better quality than JPEG -> bitmap -> JPEG pipeline
+- October 21st
+  - Modified conversion quality so that saving an image went from 20 sec to less than 5
+    - Image quality was still decent, and actually felt aesthetic than the crisper 1280 \* 720 JPEG images
+- October 22nd
+  - Added visual at startup letting user know if an SD card was connected or recognized
+  - Fixed image saving progress bar and frame grabbing issues
+- October 27th
+  - Made changes to effects, but was not quite satisfied with them yet
+- November 1st
+  - Last change to effects, looks more naturally blue than before
+  - Began design and test on case
+- November 6th
+  - Fixed screen rotation
+- November 21st
+  - Initial PCB design included minimal trace connections to other components, meaning a lot of wires filled up the internals of the camera
+    - Proved detrimental as I bricked 2 MCUs, and had to order more
+  - Made a second PCB design that was longer
