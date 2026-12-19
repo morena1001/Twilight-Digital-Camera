@@ -114,18 +114,7 @@ void setup () {
     if (SD.begin (NEW_SD_CS_PIN/*SD_CARD_PIN*/) && SD.cardType () != CARD_NONE)  sd_present = true;
     else    Serial.println ("Micro sd card not detected. Unable to save photos");
 
-    if (sd_present) {
-        delay (2000);
-        File mine = SD.open ("/test.txt", FILE_WRITE);
-        Serial.println ("OPENED");
-        mine.close ();
-        mine = SD.open ("/test.txt", FILE_READ);
-        Serial.println ("READ");
-        mine.close ();
-        Serial.printf("Card Type: %d\n", SD.cardType());
-    Serial.printf("Total MB: %llu\n", SD.totalBytes() / (1024 * 1024));
-    Serial.printf("Used MB: %llu\n", SD.usedBytes() / (1024 * 1024));
-    }
+    // ifa
 
     pinMode (CAPTURE_PIN, INPUT_PULLUP);
     pinMode (SAVE_PIN, INPUT_PULLUP);
