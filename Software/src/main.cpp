@@ -9,6 +9,7 @@
 #define CAPTURE_PIN     1
 #define SAVE_PIN        2
 #define BL_PIN          3
+#define NEW_SD_CS_PIN   4
 #define SD_CARD_PIN     44
 #define DB_DELAY        50 // Max delay for software debounce
 #define LP_DELAY        1000 // Max delay for double press
@@ -70,6 +71,7 @@ void Compress_To_Display (uint8_t *buffer);
 
 void * My_Open (const char *filename) {
     png_file = SD.open(filename, "w+r"); // This option is needed to both read and write
+    
   return &png_file;
 }
 
@@ -107,8 +109,23 @@ void setup () {
 
     if (camera.Init_Camera () != ESP_OK)    return;
 
-    if (SD.begin (SD_CARD_PIN) && SD.cardType () != CARD_NONE)  sd_present = true;
+
+
+    if (SD.begin (NEW_SD_CS_PIN/*SD_CARD_PIN*/) && SD.cardType () != CARD_NONE)  sd_present = true;
     else    Serial.println ("Micro sd card not detected. Unable to save photos");
+
+    if (sd_present) {
+        delay (2000);
+        File mine = SD.open ("/test.txt", FILE_WRITE);
+        Serial.println ("OPENED");
+        mine.close ();
+        mine = SD.open ("/test.txt", FILE_READ);
+        Serial.println ("READ");
+        mine.close ();
+        Serial.printf("Card Type: %d\n", SD.cardType());
+    Serial.printf("Total MB: %llu\n", SD.totalBytes() / (1024 * 1024));
+    Serial.printf("Used MB: %llu\n", SD.usedBytes() / (1024 * 1024));
+    }
 
     pinMode (CAPTURE_PIN, INPUT_PULLUP);
     pinMode (SAVE_PIN, INPUT_PULLUP);
@@ -117,7 +134,7 @@ void setup () {
     digitalWrite (BL_PIN, LOW);
 
     tft.init ();
-    tft.setRotation (3);
+    tft.setRotation (1); // 3
     // tft.invertDisplay (1);
     tft.setSwapBytes(true);
     tft.setTextSize (1);
@@ -132,7 +149,7 @@ void setup () {
 
     char file_name [32];
     for (uint32_t i = 1; i < 4294967295; i++) {
-        sprintf (file_name, "/image%d.jpg", i);
+        sprintf (file_name, "/image%d.png", i);
         if (!SD.exists (file_name)) {
             camera.Set_Image_Count (i);
             Serial.printf ("FOUND IT : %d\r\n", i);
@@ -223,14 +240,15 @@ void loop () {
                 if (sd_present && photo_captured) {
                     char name [32];
                     for (uint32_t i = camera.Get_Image_Count (); i < 4294967295; i++) {
-                        sprintf (name, "/image%d.jpg", i);
+                        sprintf (name, "/image%d.png", i);
+                        Serial.println (SD.exists (name));
                         if (!SD.exists (name)) {
                             camera.Set_Image_Count (i);
                             break;
                         }
                     }
                     Serial.printf ("CHOOSING NUMBER : %d\r\n", camera.Get_Image_Count ());
-                    sprintf (name, "/image%d.jpg", camera.Get_Image_Count ());
+                    sprintf (name, "/image%d.png", camera.Get_Image_Count ());
                     int rc;
                     rc = png.open (name, My_Open, My_Close, My_Read, My_Write, My_Seek);
                     if (rc == PNG_SUCCESS) {
@@ -407,7 +425,7 @@ void Display_Message (Message msg, uint16_t img_num) {
         case SD_EJECTABLE:      tft.print  ("SD card can be ejected"); break;
         case SD_DISCOVERED:     tft.print  ("SD card connected"); break;
         case NO_SD_DISCOVERED:  tft.print  ("SD card not connected"); break;
-        case PHOTO_SAVED:       tft.printf ("Photo saved as image%d.jpg", img_num); break;
+        case PHOTO_SAVED:       tft.printf ("Photo saved as image%d.png", img_num); break;
         case PHOTO_NOT_SAVED:   tft.print  ("Photo could not be saved"); break;
         case SHOW_PROGRESS:     {
             tft.print  ("Saving: 0%%");
