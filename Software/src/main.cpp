@@ -111,10 +111,8 @@ void setup () {
 
 
 
-    if (SD.begin (NEW_SD_CS_PIN/*SD_CARD_PIN*/) && SD.cardType () != CARD_NONE)  sd_present = true;
+    if (SD.begin (SD_CARD_PIN) && SD.cardType () != CARD_NONE)  sd_present = true;
     else    Serial.println ("Micro sd card not detected. Unable to save photos");
-
-    // ifa
 
     pinMode (CAPTURE_PIN, INPUT_PULLUP);
     pinMode (SAVE_PIN, INPUT_PULLUP);
@@ -254,29 +252,62 @@ void loop () {
                             for (uint16_t i = 0; i < IMAGE_HEIGHT; i++) {
                                 for (uint16_t j = 0; j < IMAGE_WIDTH; j++) {
                                     pixel = ((uint16_t) buffer[(i * 1280) + (j * 2)] << 8) | buffer[(i * 1280) + (j * 2) + 1];
-                                    // R = ((pixel >> 11) & 0x1F);
-                                    // G = ((pixel >> 5) & 0x3F);
-                                    // B = (pixel & 0x1F);
-
                                     R = ((((pixel >> 11) & 0x1F) * 527) + 23) >> 6;
                                     G = ((((pixel >> 5) & 0x3F) * 259) + 33) >> 6;
                                     B = (((pixel & 0x1F) * 527) + 23) >> 6;
+
                                     
-                                    png_truecolor[j * 3 + 0] = (uint8_t) ((float) (R) + ((float) (R) * WARMTH_COEF) + ((float) (R) * TINT_COEF));
-                                    png_truecolor[j * 3 + 1] = G; //(uint8_t) ((float) (G) + ((float) (G) * WARMTH_COEF) + ((float) (G) * TINT_COEF));
-                                    png_truecolor[j * 3 + 2] = (uint8_t) ((float) (B) + ((float) (B) * WARMTH_COEF) + ((float) (B) * TINT_COEF));
+                                    // png_truecolor[j * 3 + 0] = (uint8_t) ((float) (R) + ((float) (R) * WARMTH_COEF) + ((float) (R) * TINT_COEF));
+                                    // png_truecolor[j * 3 + 1] = G; //(uint8_t) ((float) (G) + ((float) (G) * WARMTH_COEF) + ((float) (G) * TINT_COEF));
+                                    // png_truecolor[j * 3 + 2] = (uint8_t) ((float) (B) + ((float) (B) * WARMTH_COEF) + ((float) (B) * TINT_COEF));
+                                    
+                                    // png_truecolor[j * 3 + 0] -= (png_truecolor[j * 3 + 0] < 16 ? png_truecolor[j * 3 + 0] : 16);
+                                    // png_truecolor[j * 3 + 1] -= (png_truecolor[j * 3 + 1] < 16 ? png_truecolor[j * 3 + 1] : 16);
+                                    // png_truecolor[j * 3 + 2] += 56;
+                                    
 
-                                    png_truecolor[j * 3 + 0] -= (png_truecolor[j * 3 + 0] < 16 ? png_truecolor[j * 3 + 0] : 16);
-                                    png_truecolor[j * 3 + 1] -= (png_truecolor[j * 3 + 1] < 16 ? png_truecolor[j * 3 + 1] : 16);
-                                    png_truecolor[j * 3 + 2] += 56;
 
-                                    // png_truecolor[j * 3 + 0] = (uint8_t) ((MIDPOINT + CONTRAST_FACTOR * ((float) (png_truecolor[j * 3 + 0]) - MIDPOINT)) < 0 ? 0 : (MIDPOINT + CONTRAST_FACTOR * ((float) (png_truecolor[j * 3 + 0]) - MIDPOINT)));  
-                                    // png_truecolor[j * 3 + 1] = (uint8_t) ((MIDPOINT + CONTRAST_FACTOR * ((float) (png_truecolor[j * 3 + 1]) - MIDPOINT)) < 0 ? 0 : (MIDPOINT + CONTRAST_FACTOR * ((float) (png_truecolor[j * 3 + 1]) - MIDPOINT))); 
-                                    // png_truecolor[j * 3 + 2] = (uint8_t) ((MIDPOINT + CONTRAST_FACTOR * ((float) (png_truecolor[j * 3 + 2]) - MIDPOINT)) < 0 ? 0 : (MIDPOINT + CONTRAST_FACTOR * ((float) (png_truecolor[j * 3 + 2]) - MIDPOINT))); 
+                                    float f_r = ((float) (R) * 0.45) + ((float) (G) * 0.15) + ((float) (B) * 0.05);
+                                    float f_g = ((float) (R) * 0.15) + ((float) (G) * 0.75) + ((float) (B) * 0.15);
+                                    float f_b = ((float) (R) * 0.10) + ((float) (G) * 0.35) + ((float) (B) * 0.85);
 
-                                    // R = (uint8_t) ((MIDPOINT + CONTRAST_FACTOR * ((float) (R) - MIDPOINT)) < 0 ? 0 : (MIDPOINT + CONTRAST_FACTOR * ((float) (R) - MIDPOINT))); 
-                                    // G = (uint8_t) ((MIDPOINT + CONTRAST_FACTOR * ((float) (G) - MIDPOINT)) < 0 ? 0 : (MIDPOINT + CONTRAST_FACTOR * ((float) (G) - MIDPOINT))); 
-                                    // B = (uint8_t) ((MIDPOINT + CONTRAST_FACTOR * ((float) (B) - MIDPOINT)) < 0 ? 0 : (MIDPOINT + CONTRAST_FACTOR * ((float) (B) - MIDPOINT))); 
+                                    f_r = ((f_r - 128) * 1.2f) + 128;
+                                    f_g = ((f_g - 128) * 1.2f) + 128;
+                                    f_b = ((f_b - 128) * 1.2f) + 128;
+
+                                    if (f_r > 255) f_r = 255;
+                                    if (f_g > 255) f_g = 255;
+                                    if (f_b > 255) f_b = 255;
+
+                                    png_truecolor [j * 3 + 0] = f_r > 255 ? 255 : (f_r < 0 ? 0 : (uint8_t) (f_r));
+                                    png_truecolor [j * 3 + 1] = f_g > 255 ? 255 : (f_g < 0 ? 0 : (uint8_t) (f_g));;
+                                    png_truecolor [j * 3 + 2] = f_b > 255 ? 255 : (f_b < 0 ? 0 : (uint8_t) (f_b));
+
+
+
+                                    // uint32_t lum = (R * 306 + G * 601 + B * 117) >> 10;
+                                    // uint8_t max_ch = std::max (R, std::max (G, B));
+
+                                    // uint32_t r_d = (R * 717 + lum * 307) >> 10;
+                                    // uint32_t g_d = (G * 717 + lum * 307) >> 10;
+                                    // uint32_t b_d = (B * 717 + lum * 307) >> 10;
+
+                                    // uint32_t r_f = ((r_d * 615) >> 10) + 5;
+                                    // uint32_t g_f = ((g_d * 920) >> 10) + 10;
+                                    // uint32_t b_f = ((b_d * 1280) >> 10) + 20;
+
+                                    // if (r_f > 255) r_f = 255; 
+                                    // if (g_f > 255) g_f = 255; 
+                                    // if (b_f > 255) b_f = 255; 
+
+                                    // uint32_t tint_weight = 256;
+                                    // if (max_ch >= 245) tint_weight = 0;
+                                    // else if (max_ch > 165) tint_weight = ((245 - max_ch) * 256) / 80;
+                                    // uint32_t orig_weight = 256 - tint_weight;
+
+                                    // png_truecolor [j * 3 + 0] = static_cast<uint8_t> ((r_f * tint_weight + lum * orig_weight) >> 8);
+                                    // png_truecolor [j * 3 + 1] = static_cast<uint8_t> ((g_f * tint_weight + lum * orig_weight) >> 8);
+                                    // png_truecolor [j * 3 + 2] = static_cast<uint8_t> ((b_f * tint_weight + lum * orig_weight) >> 8);
                                 }
 
                                 png.addLine (png_truecolor);
@@ -330,38 +361,12 @@ void Compress_To_Display (uint8_t *buffer) {
             G = ((block[i] >> 5) & 0x3F);
             B = (block[i] & 0x1F);
 
-            // R = (uint8_t) ((float) (R) + ((float) (R) * warmth));
-            // B = (uint8_t) ((float) (B) + ((float) (B) * warmth));
-
             R = (uint8_t) ((float) (R) + ((float) (R) * WARMTH_COEF) + ((float) (R) * TINT_COEF));
-            // G = (uint8_t) ((float) (G) + ((float) (G) * WARMTH_COEF) + ((float) (G) * TINT_COEF));
             B = (uint8_t) ((float) (B) + ((float) (B) * WARMTH_COEF) + ((float) (B) * TINT_COEF));
 
             R -= (R < 2 ? R : 2);
             G -= (G < 4 ? G : 4);
-            // G = G;
             B += 7;
-
-            // Serial.printf ("%d  ",B);
-
-            // R = (uint8_t) ((MIDPOINT + CONTRAST_FACTOR * ((float) (R) - MIDPOINT)) < 0 ? 0 : (MIDPOINT + CONTRAST_FACTOR * ((float) (R) - MIDPOINT))); 
-            // G = (uint8_t) ((MIDPOINT + CONTRAST_FACTOR * ((float) (G) - MIDPOINT)) < 0 ? 0 : (MIDPOINT + CONTRAST_FACTOR * ((float) (G) - MIDPOINT))); 
-            // B = (uint8_t) ((MIDPOINT + CONTRAST_FACTOR * ((float) (B) - MIDPOINT)) < 0 ? 0 : (MIDPOINT + CONTRAST_FACTOR * ((float) (B) - MIDPOINT))); 
-
-            // float rw = 0.299f;
-            // float gw = 0.587f;
-            // float bw = 0.114f;
-            // float gray_r = (float) R * rw;
-            // float gray_g = (float) G * gw;
-            // float gray_b = (float) B * bw;
-            // R = (uint8_t) ((gray_r + 1.2f * ((float) R - gray_r)) < 0 ? 0 : (gray_r + 1.2f * ((float) R - gray_r)));
-            // G = (uint8_t) ((gray_g + 1.2f * ((float) G - gray_g)) < 0 ? 0 : (gray_g + 1.2f * ((float) G - gray_g)));
-            // B = (uint8_t) ((gray_b + 1.2f * ((float) B - gray_b)) < 0 ? 0 : (gray_b + 1.2f * ((float) B - gray_b)));
-
-
-
-
-            // Serial.printf ("%X | %X  %X  %X | %X\r\n", block[i], R, G, B, (R << 11) | ((G << 5) & 0x7FF) | (B & 0x1F));
             
             block[i] = (R << 11) | ((G << 5) & 0x7FF) | (B & 0x1F);
         }
